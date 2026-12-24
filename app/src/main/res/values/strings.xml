@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ResoSwitch</string>
+    <string name="accessibility_service_description">Mendeteksi aplikasi yang sedang dibuka di layar untuk menerapkan profil resolusi Dynamic Display secara otomatis melalui root. Tidak membaca isi layar atau teks sensitif.</string>
+    <string name="tile_watcher_label">ResoSwitch Watcher</string>
+    <string name="tile_reset_label">Reset Resolusi</string>
+</resources>

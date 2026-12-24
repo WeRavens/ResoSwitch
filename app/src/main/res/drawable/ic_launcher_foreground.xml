@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer phone frame / display bounds -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,26h40c3.3,0 6,2.7 6,6v44c0,3.3 -2.7,6 -6,6H34c-3.3,0 -6,-2.7 -6,-6V32c0,-3.3 2.7,-6 6,-6zM34,31c-0.6,0 -1,0.4 -1,1v44c0,0.6 0.4,1 1,1h40c0.6,0 1,-0.4 1,-1V32c0,-0.6 -0.4,-1 -1,-1H34z" />
+    <!-- Inner scaled resolution frame -->
+    <path
+        android:fillColor="#7CF5E2"
+        android:pathData="M42,38h20c2.2,0 4,1.8 4,4v22c0,2.2 -1.8,4 -4,4H42c-2.2,0 -4,-1.8 -4,-4V42c0,-2.2 1.8,-4 4,-4zM42,43v20h20V43H42z" />
+    <!-- Corner resize arrows -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M71,44l-4,0l0,-4l-5,0l0,9l9,0zM43,69l0,-4l-4,0l0,9l9,0l0,-5z" />
+    <!-- Diagonal resize line -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M58.5,51.5l10.2,-10.2l2.1,2.1l-10.2,10.2z" />
+</vector>
