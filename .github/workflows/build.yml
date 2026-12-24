@@ -10,6 +10,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -38,3 +40,23 @@ jobs:
         with:
           name: ResoSwitch-release-unsigned-apk
           path: app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          cp app/build/outputs/apk/debug/app-debug.apk "ResoSwitch-${TAG}-debug.apk"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "ResoSwitch-${TAG}-release-unsigned.apk"
+          NOTES="$(cat <<EOF
+          Rilis perdana **ResoSwitch ${TAG}** — Hybrid Per-App Resolution Manager (Native Downscale + Dynamic Display) untuk Android 12–17 & KernelSU / Magisk / APatch.
+
+          **Cara pasang cepat:** Unduh \`ResoSwitch-${TAG}-debug.apk\` (sudah bertanda tangan debug agar bisa langsung diinstal), izinkan Superuser untuk ResoSwitch di **KernelSU Manager**, lalu buka **ResoSwitch** → **Cek Ulang Root**.
+          EOF
+          )"
+          gh release create "${TAG}" \
+            "ResoSwitch-${TAG}-debug.apk" \
+            "ResoSwitch-${TAG}-release-unsigned.apk" \
+            --title "ResoSwitch ${TAG}" \
+            --notes "${NOTES}"
