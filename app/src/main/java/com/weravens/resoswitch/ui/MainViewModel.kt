@@ -157,25 +157,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 ResolutionMode.NATIVE_DOWNSCALE -> {
+                    val modeLabel = if (profile.nativeUpscale) "Native Upscale" else "Native Downscale"
                     if (!_rootStatus.value.isGranted) {
-                        _snackbarMessage.tryEmit("Akses root diperlukan untuk menerapkan Native Downscale")
+                        _snackbarMessage.tryEmit("Akses root diperlukan untuk menerapkan $modeLabel")
                         return@launch
                     }
                     if (container.switcherCoordinator.clearActiveProfileIfMatches(profile.packageName) != null) {
                         container.switcherCoordinator.forceResetNow()
                     }
+                    val sanitizedProfile = if (profile.nativeUpscale) {
+                        profile.copy(applyGameOverlay = false)
+                    } else {
+                        profile
+                    }
                     val res = container.nativeDownscaleEngine.applyNativeDownscale(
-                        packageName = profile.packageName,
-                        percent = profile.downscalePercent,
-                        applyGameOverlay = profile.applyGameOverlay,
-                        targetFps = profile.targetFps,
+                        packageName = sanitizedProfile.packageName,
+                        percent = sanitizedProfile.downscalePercent,
+                        upscale = sanitizedProfile.nativeUpscale,
+                        applyGameOverlay = sanitizedProfile.applyGameOverlay,
+                        targetFps = sanitizedProfile.targetFps,
                         forceStop = forceStop
                     )
                     if (res.isSuccess) {
-                        container.profileRepository.saveProfile(profile)
-                        _snackbarMessage.tryEmit("Native Downscale ${profile.downscalePercent}% diterapkan")
+                        container.profileRepository.saveProfile(sanitizedProfile)
+                        val effectivePct = ValidationAndMath.effectiveNativeScalePercent(
+                            sanitizedProfile.downscalePercent,
+                            sanitizedProfile.nativeUpscale
+                        )
+                        _snackbarMessage.tryEmit("$modeLabel $effectivePct% diterapkan")
                     } else {
-                        _snackbarMessage.tryEmit("Gagal menerapkan Native Downscale: ${res.errText.ifBlank { "exit ${res.exitCode}" }}")
+                        _snackbarMessage.tryEmit("Gagal menerapkan $modeLabel: ${res.errText.ifBlank { "exit ${res.exitCode}" }}")
                     }
                 }
 

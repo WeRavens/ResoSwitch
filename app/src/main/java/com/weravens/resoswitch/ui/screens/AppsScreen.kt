@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.weravens.resoswitch.core.ValidationAndMath
 import com.weravens.resoswitch.data.model.AppProfile
 import com.weravens.resoswitch.data.model.InstalledAppInfo
 import com.weravens.resoswitch.data.model.ResolutionMode
@@ -304,13 +305,22 @@ private fun AppListRow(
 private fun ProfileBadge(profile: AppProfile) {
     val (label, bg, fg) = when (profile.mode) {
         ResolutionMode.NATIVE_DOWNSCALE -> {
-            val text = if (profile.applyGameOverlay) {
-                val fpsPart = if (profile.targetFps > 0) " · ${profile.targetFps}fps" else ""
-                "Game ${profile.downscalePercent}%$fpsPart"
+            if (profile.nativeUpscale) {
+                val upPct = ValidationAndMath.effectiveNativeScalePercent(profile.downscalePercent, true)
+                Triple(
+                    "Native Up $upPct%",
+                    MaterialTheme.colorScheme.tertiaryContainer,
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                )
             } else {
-                "Native ${profile.downscalePercent}%"
+                val text = if (profile.applyGameOverlay) {
+                    val fpsPart = if (profile.targetFps > 0) " · ${profile.targetFps}fps" else ""
+                    "Game ${profile.downscalePercent}%$fpsPart"
+                } else {
+                    "Native ${profile.downscalePercent}%"
+                }
+                Triple(text, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
             }
-            Triple(text, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
         }
         ResolutionMode.DYNAMIC_DISPLAY -> {
             val dpiText = if (profile.autoDpi) "Auto DPI" else "${profile.customDpi} DPI"

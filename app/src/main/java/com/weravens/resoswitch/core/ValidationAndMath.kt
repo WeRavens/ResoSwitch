@@ -30,17 +30,19 @@ object ValidationAndMath {
         90 to DownscaleChange("DOWNSCALE_90", 182811243L),
         85 to DownscaleChange("DOWNSCALE_85", 189969734L),
         80 to DownscaleChange("DOWNSCALE_80", 176926753L),
-        75 to DownscaleChange("DOWNSCALE_75", 189969782L),
+        75 to DownscaleChange("DOWNSCALE_75", 189969779L),
         70 to DownscaleChange("DOWNSCALE_70", 176926829L),
         65 to DownscaleChange("DOWNSCALE_65", 189969744L),
-        60 to DownscaleChange("DOWNSCALE_60", 176926741L),
+        60 to DownscaleChange("DOWNSCALE_60", 176926771L),
         55 to DownscaleChange("DOWNSCALE_55", 189970036L),
-        50 to DownscaleChange("DOWNSCALE_50", 176926771L),
-        45 to DownscaleChange("DOWNSCALE_45", 189969749L),
+        50 to DownscaleChange("DOWNSCALE_50", 176926741L),
+        45 to DownscaleChange("DOWNSCALE_45", 189969782L),
         40 to DownscaleChange("DOWNSCALE_40", 189970038L),
-        35 to DownscaleChange("DOWNSCALE_35", 189969779L),
+        35 to DownscaleChange("DOWNSCALE_35", 189969749L),
         30 to DownscaleChange("DOWNSCALE_30", 189970040L)
     )
+
+    val NATIVE_UPSCALE_BASE_PERCENTS: List<Int> = listOf(90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30)
 
     val SUPPORTED_FPS_OPTIONS: List<Int> = listOf(0, 30, 45, 60, 90, 120)
 
@@ -65,6 +67,19 @@ object ValidationAndMath {
     fun downscaleChangeFor(percent: Int): DownscaleChange {
         val normalized = normalizeDownscalePercent(percent)
         return DOWNSCALE_CHANGES.getValue(normalized)
+    }
+
+    fun effectiveNativeScaleMultiplier(downscalePercent: Int, upscale: Boolean): Double {
+        val normalized = normalizeDownscalePercent(downscalePercent)
+        return if (upscale) 100.0 / normalized else normalized / 100.0
+    }
+
+    fun effectiveNativeScalePercent(downscalePercent: Int, upscale: Boolean): Int {
+        return (effectiveNativeScaleMultiplier(downscalePercent, upscale) * 100.0).roundToInt()
+    }
+
+    fun isHighGpuLoadUpscale(downscalePercent: Int, upscale: Boolean): Boolean {
+        return upscale && normalizeDownscalePercent(downscalePercent) <= 60
     }
 
     fun formatGameOverlayScale(percent: Int): String {

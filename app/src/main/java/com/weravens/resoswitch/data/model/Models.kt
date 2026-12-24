@@ -20,6 +20,7 @@ data class AppProfile(
     val packageName: String,
     val mode: ResolutionMode = ResolutionMode.DISABLED,
     val downscalePercent: Int = 75,
+    val nativeUpscale: Boolean = false,
     val applyGameOverlay: Boolean = false,
     val targetFps: Int = 0,
     val customWidth: Int = 720,

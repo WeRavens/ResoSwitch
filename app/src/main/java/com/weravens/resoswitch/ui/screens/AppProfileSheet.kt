@@ -1,5 +1,6 @@
 package com.weravens.resoswitch.ui.screens
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -71,6 +72,7 @@ fun AppProfileSheet(
             ValidationAndMath.normalizeDownscalePercent(existingProfile?.downscalePercent ?: 75)
         )
     }
+    var nativeUpscale by remember { mutableStateOf(existingProfile?.nativeUpscale ?: false) }
     var applyGameOverlay by remember {
         mutableStateOf(existingProfile?.applyGameOverlay ?: app.isGame)
     }
@@ -158,8 +160,10 @@ fun AppProfileSheet(
                 }
 
                 ResolutionMode.NATIVE_DOWNSCALE -> {
-                    val effectiveW = (physW * downscalePercent / 100.0).roundToInt()
-                    val effectiveH = (physH * downscalePercent / 100.0).roundToInt()
+                    val scaleMultiplier = ValidationAndMath.effectiveNativeScaleMultiplier(downscalePercent, nativeUpscale)
+                    val effectivePct = ValidationAndMath.effectiveNativeScalePercent(downscalePercent, nativeUpscale)
+                    val effectiveW = (physW * scaleMultiplier).roundToInt()
+                    val effectiveH = (physH * scaleMultiplier).roundToInt()
 
                     Text(
                         text = "Per-app murni via am compat (SystemUI, keyboard & status bar tetap tajam tanpa kedip).",
@@ -167,13 +171,34 @@ fun AppProfileSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
+                    val directionModes = listOf(
+                        false to "Downscale (30–90%)",
+                        true to "Upscale (111–333%)"
+                    )
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        directionModes.forEachIndexed { index, (isUp, label) ->
+                            SegmentedButton(
+                                selected = nativeUpscale == isUp,
+                                onClick = {
+                                    nativeUpscale = isUp
+                                    if (isUp && downscalePercent < 70) {
+                                        downscalePercent = 80
+                                    }
+                                },
+                                shape = SegmentedButtonDefaults.itemShape(index = index, count = directionModes.size)
+                            ) {
+                                Text(label, maxLines = 1)
+                            }
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Skala Render: $downscalePercent%",
+                            text = if (nativeUpscale) "Skala Upscale: $effectivePct%" else "Skala Render: $effectivePct%",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -184,64 +209,117 @@ fun AppProfileSheet(
                         )
                     }
 
-                    Slider(
-                        value = downscalePercent.toFloat(),
-                        onValueChange = {
-                            downscalePercent = ValidationAndMath.normalizeDownscalePercent(it.roundToInt())
-                        },
-                        valueRange = 30f..90f,
-                        steps = 11
-                    )
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        listOf(50, 60, 70, 75, 80, 85, 90).forEach { pct ->
-                            FilterChip(
-                                selected = downscalePercent == pct,
-                                onClick = { downscalePercent = pct },
-                                label = { Text("$pct%") }
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Terapkan juga Game Overlay", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                            Text(
-                                "Tambahan cmd game / game_overlay untuk game (opsional)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = applyGameOverlay,
-                            onCheckedChange = { applyGameOverlay = it }
+                    if (!nativeUpscale) {
+                        Slider(
+                            value = downscalePercent.toFloat(),
+                            onValueChange = {
+                                downscalePercent = ValidationAndMath.normalizeDownscalePercent(it.roundToInt())
+                            },
+                            valueRange = 30f..90f,
+                            steps = 11
                         )
-                    }
 
-                    if (applyGameOverlay) {
-                        Text(
-                            text = "Target FPS Game Overlay",
-                            style = MaterialTheme.typography.labelLarge
-                        )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            ValidationAndMath.SUPPORTED_FPS_OPTIONS.forEach { fps ->
+                            listOf(50, 60, 70, 75, 80, 85, 90).forEach { pct ->
                                 FilterChip(
-                                    selected = targetFps == fps,
-                                    onClick = { targetFps = fps },
-                                    label = { Text(if (fps == 0) "Default" else "$fps FPS") }
+                                    selected = downscalePercent == pct,
+                                    onClick = { downscalePercent = pct },
+                                    label = { Text("$pct%") }
                                 )
                             }
                         }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Terapkan juga Game Overlay", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Text(
+                                    "Tambahan cmd game / game_overlay untuk game (opsional)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = applyGameOverlay,
+                                onCheckedChange = { applyGameOverlay = it }
+                            )
+                        }
+
+                        if (applyGameOverlay) {
+                            Text(
+                                text = "Target FPS Game Overlay",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                ValidationAndMath.SUPPORTED_FPS_OPTIONS.forEach { fps ->
+                                    FilterChip(
+                                        selected = targetFps == fps,
+                                        onClick = { targetFps = fps },
+                                        label = { Text(if (fps == 0) "Default" else "$fps FPS") }
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        val upList = ValidationAndMath.NATIVE_UPSCALE_BASE_PERCENTS
+                        val currentIndex = upList.indexOf(
+                            ValidationAndMath.normalizeDownscalePercent(downscalePercent)
+                        ).coerceAtLeast(0)
+
+                        Slider(
+                            value = currentIndex.toFloat(),
+                            onValueChange = { rawIdx ->
+                                val idx = rawIdx.roundToInt().coerceIn(0, upList.lastIndex)
+                                downscalePercent = upList[idx]
+                            },
+                            valueRange = 0f..upList.lastIndex.toFloat(),
+                            steps = upList.size - 2
+                        )
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf(90, 85, 80, 75, 70, 65, 60, 50).forEach { basePct ->
+                                val labelPct = ValidationAndMath.effectiveNativeScalePercent(basePct, true)
+                                FilterChip(
+                                    selected = downscalePercent == basePct,
+                                    onClick = { downscalePercent = basePct },
+                                    label = { Text("$labelPct%") }
+                                )
+                            }
+                        }
+
+                        if (ValidationAndMath.isHighGpuLoadUpscale(downscalePercent, true)) {
+                            Text(
+                                text = "Peringatan: Skala ≥ 167% meningkatkan beban GPU & VRAM secara drastis dan dapat menyebabkan lag atau crash pada sebagian game.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                            Text(
+                                text = "Catatan: Native Upscale (DOWNSCALED_INVERSE) membutuhkan Android 14 (API 34) atau lebih baru.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        Text(
+                            text = "Catatan: Game Overlay (cmd game) hanya berlaku untuk Downscale; Upscale dijalankan murni via am compat (DOWNSCALED_INVERSE).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
 
                     Row(
@@ -388,7 +466,8 @@ fun AppProfileSheet(
                         packageName = app.packageName,
                         mode = mode,
                         downscalePercent = ValidationAndMath.normalizeDownscalePercent(downscalePercent),
-                        applyGameOverlay = applyGameOverlay,
+                        nativeUpscale = nativeUpscale,
+                        applyGameOverlay = if (nativeUpscale) false else applyGameOverlay,
                         targetFps = targetFps,
                         customWidth = parsedW,
                         customHeight = parsedH,

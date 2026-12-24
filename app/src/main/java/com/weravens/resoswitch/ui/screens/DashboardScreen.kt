@@ -330,7 +330,7 @@ fun DashboardScreen(
                         text = if (runtime.watcherRunning) {
                             "Service aktif • Foreground: $fgText"
                         } else {
-                            "Watcher nonaktif • Profil Native Downscale tetap bekerja otomatis tanpa service."
+                            "Watcher nonaktif • Profil Native (Downscale/Upscale) tetap bekerja otomatis tanpa service."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -370,7 +370,7 @@ fun DashboardScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Native Downscale",
+                            text = "Native Scale",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

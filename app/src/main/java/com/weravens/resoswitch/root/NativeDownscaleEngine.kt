@@ -13,6 +13,7 @@ class NativeDownscaleEngine(
     suspend fun applyNativeDownscale(
         packageName: String,
         percent: Int,
+        upscale: Boolean = false,
         applyGameOverlay: Boolean,
         targetFps: Int,
         forceStop: Boolean
@@ -23,6 +24,12 @@ class NativeDownscaleEngine(
 
         val normalized = ValidationAndMath.normalizeDownscalePercent(percent)
         val targetChange = ValidationAndMath.downscaleChangeFor(normalized)
+        val gatekeeperName = if (upscale) "DOWNSCALED_INVERSE" else "DOWNSCALED"
+        val gatekeeperId = if (upscale) {
+            ValidationAndMath.CHANGE_ID_DOWNSCALED_INVERSE
+        } else {
+            ValidationAndMath.CHANGE_ID_DOWNSCALED
+        }
 
         val resetSymbolicCmds = buildList {
             add("am compat reset DOWNSCALED $packageName")
@@ -33,7 +40,7 @@ class NativeDownscaleEngine(
         }
 
         val applySymbolicCmds = resetSymbolicCmds + listOf(
-            "am compat enable DOWNSCALED $packageName",
+            "am compat enable $gatekeeperName $packageName",
             "am compat enable ${targetChange.name} $packageName"
         )
 
@@ -53,14 +60,14 @@ class NativeDownscaleEngine(
                 }
             }
             val applyIdCmds = resetIdCmds + listOf(
-                "am compat enable ${ValidationAndMath.CHANGE_ID_DOWNSCALED} $packageName",
+                "am compat enable $gatekeeperId $packageName",
                 "am compat enable ${targetChange.changeId} $packageName"
             )
             compatResult = rootShell.execBatch(applyIdCmds)
         }
 
         val extraCommands = mutableListOf<String>()
-        if (applyGameOverlay) {
+        if (!upscale && applyGameOverlay) {
             val scale = ValidationAndMath.formatGameOverlayScale(normalized)
             val overlaySpec = if (targetFps > 0) {
                 "mode=2,downscaleFactor=$scale,fps=$targetFps"
@@ -135,8 +142,14 @@ class NativeDownscaleEngine(
 
         items += DiagnosticItem(
             title = "Versi Android",
-            detail = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})" +
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) " — mendukung Native Downscale" else " — hanya Dynamic Display",
+            detail = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})" + when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+                    " — mendukung Native Downscale & Upscale (DOWNSCALED_INVERSE)"
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                    " — mendukung Native Downscale (Upscale butuh Android 14+)"
+                else ->
+                    " — hanya Dynamic Display"
+            },
             level = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) DiagnosticLevel.PASS else DiagnosticLevel.WARN
         )
 
@@ -161,7 +174,7 @@ class NativeDownscaleEngine(
         items += if (compatCombined.contains("enable") || compatCombined.contains("compat")) {
             DiagnosticItem(
                 title = "Perintah am compat",
-                detail = "Tersedia untuk Native Per-App Downscale (DOWNSCALED / DOWNSCALE_30..90).",
+                detail = "Tersedia untuk Native Downscale (DOWNSCALED) & Upscale (DOWNSCALED_INVERSE).",
                 level = DiagnosticLevel.PASS
             )
         } else {
