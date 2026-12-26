@@ -76,13 +76,13 @@ jobs:
           Rilis **ResoSwitch ${TAG}** — Hybrid Per-App Resolution Manager (Native Downscale & Upscale + Dynamic Display) untuk Android 12–17 & KernelSU / Magisk / APatch.
 
           ### Yang Baru di ${TAG}
-          - **Perbaikan Dynamic Display Watcher:** Otomatis menyalakan/menyinkronkan \`DynamicResolutionService\` saat \`watcherEnabled = true\` ketika aplikasi dibuka, kembali dari background (\`ON_RESUME\`), atau saat menyimpan profil Dynamic.
-          - **Perbaikan Polling & Orientation Loop:** Mencegah polling terus membatalkan debounce pada paket foreground yang sama dan memperbaiki perbandingan target orientasi (\`AppliedOverride\`) agar tidak terjadi loop re-apply pada mode landscape.
-          - **Kompatibilitas Android 14–17 & Status Lebih Jelas:** Mendaftarkan receiver layar dengan \`ContextCompat.RECEIVER_NOT_EXPORTED\`, memastikan polling loop aktif di \`onStartCommand\`, invalidasi cache saat layar menyala, serta indikator status & pesan error yang jelas pada Dashboard dan Quick Settings Tile.
+          - **Pengganti Renderer Sistem (OpenGL ES / Vulkan):** Pilihan **Default ROM**, **OpenGL ES** (\`skiagl\` / \`skiaglthreaded\`), dan **Vulkan** (\`skiavk\` / \`skiavkthreaded\`) di tab **Pengaturan**, lengkap dengan **dialog peringatan & soft reboot otomatis** (\`stop; sleep 2; start\`) agar SurfaceFlinger dan SystemUI benar-benar memuat API baru.
+          - **Pengaturan ANGLE (OpenGL ES → Vulkan):** Toggle **ANGLE Global** + daftar paket aktif + tombol **Reset Semua ANGLE** di **Pengaturan**, serta switch **Paksa ANGLE** **per-aplikasi** di profil aplikasi (dapat aktif walau resolusi tidak diubah, dengan badge \`ANGLE\` di tab **Aplikasi**).
+          - **Cleanup Otomatis & Unit Test:** Menghapus entri ANGLE saat profil dihapus/di-reset, menjaga kompatibilitas mundur backup JSON (\`useAngle = false\`), serta menambahkan unit test parser/updater daftar CSV ANGLE.
 
           ### Cara Pasang
           1. Unduh & instal **\`ResoSwitch-${TAG}-release.apk\`** *(direkomendasikan, ukuran kecil & sudah bertanda tangan)*.
-          2. Pengguna **\`v1.1.0\`** dapat langsung menimpa (update in-place) tanpa uninstall sehingga profil dan izin root KernelSU tetap tersimpan.
+          2. Pengguna **\`v1.1.0\` / \`v1.1.1\`** dapat langsung menimpa (update in-place) tanpa uninstall sehingga profil dan izin root KernelSU tetap tersimpan.
           3. *Jika sebelumnya memasang \`v1.0.0-debug.apk\`:* ekspor profil JSON terlebih dahulu (opsional) → uninstall versi debug → instal \`${TAG}-release.apk\`, lalu izinkan ulang Superuser di **KernelSU Manager**.
           EOF
           )"

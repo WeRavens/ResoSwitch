@@ -78,6 +78,7 @@ fun AppProfileSheet(
     }
     var targetFps by remember { mutableIntStateOf(existingProfile?.targetFps ?: 0) }
     var forceStop by remember { mutableStateOf(defaultForceStop) }
+    var useAngle by remember { mutableStateOf(existingProfile?.useAngle ?: false) }
 
     var widthText by remember {
         mutableStateOf((existingProfile?.customWidth ?: (physW * 2 / 3)).toString())
@@ -458,6 +459,29 @@ fun AppProfileSheet(
                 }
             }
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Paksa ANGLE (GL → Vulkan)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        "Jalankan OpenGL ES aplikasi ini di atas Vulkan (aktif saat app dibuka ulang).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = useAngle,
+                    onCheckedChange = { useAngle = it }
+                )
+            }
+
             Spacer(Modifier.height(4.dp))
 
             Button(
@@ -473,7 +497,8 @@ fun AppProfileSheet(
                         customHeight = parsedH,
                         autoDpi = autoDpi,
                         customDpi = finalDpi,
-                        keepAspectRatio = keepAspect
+                        keepAspectRatio = keepAspect,
+                        useAngle = useAngle
                     )
                     onSave(profile, forceStop)
                 },
@@ -483,7 +508,7 @@ fun AppProfileSheet(
                     when (mode) {
                         ResolutionMode.NATIVE_DOWNSCALE -> "Simpan & Terapkan"
                         ResolutionMode.DYNAMIC_DISPLAY -> "Simpan Profil Dynamic"
-                        ResolutionMode.DISABLED -> "Simpan (Nonaktif)"
+                        ResolutionMode.DISABLED -> if (useAngle) "Simpan (ANGLE)" else "Simpan (Nonaktif)"
                     }
                 )
             }

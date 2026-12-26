@@ -15,6 +15,28 @@ enum class DetectionMethod {
     ACCESSIBILITY
 }
 
+enum class GraphicsBackend(val label: String) {
+    DEFAULT("Default ROM"),
+    OPENGL("OpenGL ES"),
+    VULKAN("Vulkan")
+}
+
+data class GraphicsStatus(
+    val hwuiRenderer: String = "",
+    val renderEngineBackend: String = "",
+    val angleGlobalEnabled: Boolean = false,
+    val anglePackages: List<String> = emptyList()
+) {
+    val activeBackend: GraphicsBackend
+        get() = when {
+            hwuiRenderer.equals("skiavk", ignoreCase = true) ||
+                renderEngineBackend.contains("vk", ignoreCase = true) -> GraphicsBackend.VULKAN
+            hwuiRenderer.equals("skiagl", ignoreCase = true) ||
+                renderEngineBackend.contains("gl", ignoreCase = true) -> GraphicsBackend.OPENGL
+            else -> GraphicsBackend.DEFAULT
+        }
+}
+
 @Serializable
 data class AppProfile(
     val packageName: String,
@@ -28,6 +50,7 @@ data class AppProfile(
     val autoDpi: Boolean = true,
     val customDpi: Int = 320,
     val keepAspectRatio: Boolean = true,
+    val useAngle: Boolean = false,
     val updatedAtMillis: Long = 0L
 )
 

@@ -86,7 +86,7 @@ fun AppsScreen(
             val profile = profiles[app.packageName]
             val matchesFilter = when (activeFilter) {
                 AppFilter.ALL -> true
-                AppFilter.ACTIVE -> profile != null && profile.mode != ResolutionMode.DISABLED
+                AppFilter.ACTIVE -> profile != null && (profile.mode != ResolutionMode.DISABLED || profile.useAngle)
                 AppFilter.GAMES -> app.isGame
                 AppFilter.USER -> !app.isSystemApp
                 AppFilter.SYSTEM -> app.isSystemApp
@@ -98,7 +98,7 @@ fun AppsScreen(
         }.sortedWith(
             compareByDescending<InstalledAppInfo> {
                 val p = profiles[it.packageName]
-                p != null && p.mode != ResolutionMode.DISABLED
+                p != null && (p.mode != ResolutionMode.DISABLED || p.useAngle)
             }.thenBy { it.label.lowercase() }
         )
     }
@@ -293,9 +293,27 @@ private fun AppListRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (profile != null && profile.mode != ResolutionMode.DISABLED) {
+            if (profile != null && (profile.mode != ResolutionMode.DISABLED || profile.useAngle)) {
                 Spacer(Modifier.size(4.dp))
-                ProfileBadge(profile)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (profile.mode != ResolutionMode.DISABLED) {
+                        ProfileBadge(profile)
+                    }
+                    if (profile.useAngle) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = "ANGLE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
     }

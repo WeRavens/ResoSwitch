@@ -12,6 +12,8 @@ import com.weravens.resoswitch.data.model.CommandLogEntry
 import com.weravens.resoswitch.data.model.DetectionMethod
 import com.weravens.resoswitch.data.model.DiagnosticItem
 import com.weravens.resoswitch.data.model.DisplayInfo
+import com.weravens.resoswitch.data.model.GraphicsBackend
+import com.weravens.resoswitch.data.model.GraphicsStatus
 import com.weravens.resoswitch.data.model.InstalledAppInfo
 import com.weravens.resoswitch.data.model.ResolutionMode
 import com.weravens.resoswitch.data.model.RootStatus
@@ -43,6 +45,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _displayInfo = MutableStateFlow<DisplayInfo?>(null)
     val displayInfo: StateFlow<DisplayInfo?> = _displayInfo.asStateFlow()
+
+    private val _graphicsStatus = MutableStateFlow(GraphicsStatus())
+    val graphicsStatus: StateFlow<GraphicsStatus> = _graphicsStatus.asStateFlow()
 
     private val _installedApps = MutableStateFlow<List<InstalledAppInfo>>(emptyList())
     val installedApps: StateFlow<List<InstalledAppInfo>> = _installedApps.asStateFlow()
@@ -86,6 +91,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val info = container.displayController.getDisplayInfo()
                 _displayInfo.value = info
                 RuntimeStateHolder.update { it.copy(lastDisplayInfo = info) }
+                _graphicsStatus.value = container.displayController.getGraphicsStatus()
             }
             syncWatcherServiceInternal(root.isGranted)
         }
@@ -186,6 +192,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun saveAndApplyProfile(profile: AppProfile, forceStop: Boolean) {
         viewModelScope.launch {
             val previous = profiles.value[profile.packageName]
+            val angleChanged = profile.useAngle != (previous?.useAngle ?: false)
+            if ((angleChanged || profile.useAngle) && _rootStatus.value.isGranted) {
+                container.displayController.setAppAngle(profile.packageName, profile.useAngle)
+                _graphicsStatus.value = container.displayController.getGraphicsStatus()
+            }
             when (profile.mode) {
                 ResolutionMode.DISABLED -> {
                     if (previous?.mode == ResolutionMode.NATIVE_DOWNSCALE) {
@@ -195,8 +206,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         container.switcherCoordinator.forceResetNow()
                         _displayInfo.value = container.displayController.getDisplayInfo()
                     }
-                    container.profileRepository.removeProfile(profile.packageName)
-                    _snackbarMessage.tryEmit("Profil dinonaktifkan & di-reset")
+                    if (profile.useAngle) {
+                        container.profileRepository.saveProfile(profile)
+                        _snackbarMessage.tryEmit("ANGLE diaktifkan untuk aplikasi ini (resolusi nonaktif)")
+                    } else {
+                        container.profileRepository.removeProfile(profile.packageName)
+                        _snackbarMessage.tryEmit("Profil dinonaktifkan & di-reset")
+                    }
                 }
 
                 ResolutionMode.NATIVE_DOWNSCALE -> {
@@ -261,6 +277,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val existing = profiles.value[packageName]
             if (existing?.mode == ResolutionMode.NATIVE_DOWNSCALE && _rootStatus.value.isGranted) {
                 container.nativeDownscaleEngine.resetNativeDownscale(packageName, forceStop = false)
+            }
+            if (existing?.useAngle == true && _rootStatus.value.isGranted) {
+                container.displayController.setAppAngle(packageName, enableAngle = false)
+                _graphicsStatus.value = container.displayController.getGraphicsStatus()
             }
             if (container.switcherCoordinator.clearActiveProfileIfMatches(packageName) != null) {
                 container.switcherCoordinator.forceResetNow()
@@ -346,11 +366,62 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 snapshot.filter { it.mode == ResolutionMode.NATIVE_DOWNSCALE }.forEach { profile ->
                     container.nativeDownscaleEngine.resetNativeDownscale(profile.packageName, forceStop = false)
                 }
+                container.displayController.resetAllAngle()
+                _graphicsStatus.value = container.displayController.getGraphicsStatus()
             }
             container.switcherCoordinator.forceResetNow()
             container.profileRepository.clearAll()
             _displayInfo.value = container.displayController.getDisplayInfo()
             _snackbarMessage.tryEmit("Semua profil dihapus & layar di-reset")
+        }
+    }
+
+    fun applyGraphicsBackend(backend: GraphicsBackend) {
+        viewModelScope.launch {
+            if (!_rootStatus.value.isGranted) {
+                _snackbarMessage.tryEmit("Akses root diperlukan untuk mengganti renderer sistem")
+                return@launch
+            }
+            _snackbarMessage.tryEmit("Menerapkan ${backend.label} & melakukan soft reboot...")
+            val res = container.displayController.applyGraphicsBackend(backend)
+            if (!res.isSuccess) {
+                _snackbarMessage.tryEmit("Gagal menerapkan ${backend.label}: ${res.errText.ifBlank { "exit ${res.exitCode}" }}")
+            }
+        }
+    }
+
+    fun setGlobalAngle(enabled: Boolean) {
+        viewModelScope.launch {
+            if (!_rootStatus.value.isGranted) {
+                _snackbarMessage.tryEmit("Akses root diperlukan untuk mengubah ANGLE")
+                return@launch
+            }
+            val res = container.displayController.setGlobalAngle(enabled)
+            _graphicsStatus.value = container.displayController.getGraphicsStatus()
+            if (res.isSuccess) {
+                _snackbarMessage.tryEmit(
+                    if (enabled) "ANGLE Global diaktifkan (buka ulang aplikasi)"
+                    else "ANGLE Global dinonaktifkan"
+                )
+            } else {
+                _snackbarMessage.tryEmit("Gagal mengubah ANGLE Global: ${res.errText}")
+            }
+        }
+    }
+
+    fun resetAllAngle() {
+        viewModelScope.launch {
+            if (!_rootStatus.value.isGranted) {
+                _snackbarMessage.tryEmit("Akses root diperlukan untuk me-reset ANGLE")
+                return@launch
+            }
+            val res = container.displayController.resetAllAngle()
+            _graphicsStatus.value = container.displayController.getGraphicsStatus()
+            if (res.isSuccess) {
+                _snackbarMessage.tryEmit("Semua pengaturan ANGLE di-reset ke default")
+            } else {
+                _snackbarMessage.tryEmit("Gagal me-reset ANGLE: ${res.errText}")
+            }
         }
     }
 

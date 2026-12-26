@@ -75,4 +75,30 @@ class DisplayOutputParserTest {
         """.trimIndent()
         assertNull(DisplayOutputParser.parseForegroundPackage(ignoredSample))
     }
+
+    @Test
+    fun parsesAndUpdatesAngleSelectionLists() {
+        val parsed = DisplayOutputParser.parseAnglePackages(
+            rawPkgs = "com.example.a,com.example.b,com.example.c",
+            rawValues = "angle,native,angle"
+        )
+        assertEquals(listOf("com.example.a", "com.example.c"), parsed)
+        assertEquals(emptyList<String>(), DisplayOutputParser.parseAnglePackages("null", "null"))
+
+        val (pkgs1, vals1) = DisplayOutputParser.updateAngleSelection("null", "null", "com.mobile.legends", true)
+        assertEquals("com.mobile.legends", pkgs1)
+        assertEquals("angle", vals1)
+
+        val (pkgs2, vals2) = DisplayOutputParser.updateAngleSelection(pkgs1, vals1, "com.cpuid.cpu_z", true)
+        assertEquals("com.mobile.legends,com.cpuid.cpu_z", pkgs2)
+        assertEquals("angle,angle", vals2)
+
+        val (pkgs3, vals3) = DisplayOutputParser.updateAngleSelection(pkgs2, vals2, "com.mobile.legends", false)
+        assertEquals("com.cpuid.cpu_z", pkgs3)
+        assertEquals("angle", vals3)
+
+        val (pkgs4, vals4) = DisplayOutputParser.updateAngleSelection(pkgs3, vals3, "com.cpuid.cpu_z", false)
+        assertEquals("", pkgs4)
+        assertEquals("", vals4)
+    }
 }

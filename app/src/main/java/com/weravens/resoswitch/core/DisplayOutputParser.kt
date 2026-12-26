@@ -70,4 +70,48 @@ object DisplayOutputParser {
         }
         return null
     }
+
+    fun parseAnglePackages(rawPkgs: String, rawValues: String): List<String> {
+        val pkgs = cleanSettingsCsv(rawPkgs)
+        val vals = cleanSettingsCsv(rawValues)
+        val result = mutableListOf<String>()
+        for (i in pkgs.indices) {
+            val pkg = pkgs[i]
+            val value = vals.getOrNull(i) ?: continue
+            if (value.equals("angle", ignoreCase = true) && ValidationAndMath.isValidPackageName(pkg)) {
+                result += pkg
+            }
+        }
+        return result
+    }
+
+    fun updateAngleSelection(
+        rawPkgs: String,
+        rawValues: String,
+        targetPkg: String,
+        enableAngle: Boolean
+    ): Pair<String, String> {
+        val existingPkgs = cleanSettingsCsv(rawPkgs)
+        val existingVals = cleanSettingsCsv(rawValues)
+        val entries = linkedMapOf<String, String>()
+        for (i in existingPkgs.indices) {
+            val pkg = existingPkgs[i]
+            val value = existingVals.getOrNull(i) ?: continue
+            if (ValidationAndMath.isValidPackageName(pkg) && value.isNotEmpty()) {
+                entries[pkg] = value
+            }
+        }
+        if (enableAngle && ValidationAndMath.isValidPackageName(targetPkg)) {
+            entries[targetPkg] = "angle"
+        } else {
+            entries.remove(targetPkg)
+        }
+        return entries.keys.joinToString(",") to entries.values.joinToString(",")
+    }
+
+    private fun cleanSettingsCsv(raw: String): List<String> {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty() || trimmed.equals("null", ignoreCase = true)) return emptyList()
+        return trimmed.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    }
 }

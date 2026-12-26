@@ -21,11 +21,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,9 +46,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weravens.resoswitch.data.model.DetectionMethod
+import com.weravens.resoswitch.data.model.GraphicsBackend
 import com.weravens.resoswitch.ui.MainViewModel
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: MainViewModel,
@@ -53,11 +58,13 @@ fun SettingsScreen(
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val accessibilityEnabled by viewModel.accessibilityEnabled.collectAsStateWithLifecycle()
+    val graphicsStatus by viewModel.graphicsStatus.collectAsStateWithLifecycle()
 
     var showExportDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
     var exportedJson by remember { mutableStateOf("") }
     var importInput by remember { mutableStateOf("") }
+    var pendingBackend by remember { mutableStateOf<GraphicsBackend?>(null) }
 
     LazyColumn(
         modifier = Modifier
@@ -176,6 +183,90 @@ fun SettingsScreen(
                         ) {
                             Text("Buka Pengaturan")
                         }
+                    }
+                }
+            }
+        }
+
+        // Graphics API (OpenGL ES / Vulkan) & ANGLE Card
+        item {
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Renderer Sistem (OpenGL ES / Vulkan)",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    val hwuiLabel = graphicsStatus.hwuiRenderer.ifBlank { "default ROM" }
+                    val reLabel = graphicsStatus.renderEngineBackend.ifBlank { "default ROM" }
+                    Text(
+                        text = "Aktif: ${graphicsStatus.activeBackend.label} • HWUI: $hwuiLabel • RenderEngine: $reLabel",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    val backends = listOf(
+                        GraphicsBackend.DEFAULT to "Default",
+                        GraphicsBackend.OPENGL to "OpenGL ES",
+                        GraphicsBackend.VULKAN to "Vulkan"
+                    )
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        backends.forEachIndexed { index, (backend, label) ->
+                            SegmentedButton(
+                                selected = graphicsStatus.activeBackend == backend,
+                                onClick = { pendingBackend = backend },
+                                shape = SegmentedButtonDefaults.itemShape(index = index, count = backends.size)
+                            ) {
+                                Text(label, maxLines = 1)
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "Catatan: Penggantian renderer memicu soft reboot (stop/start framework) agar SurfaceFlinger & SystemUI benar-benar memuat API baru. Properti debug.* bersifat sementara dan kembali ke default saat reboot penuh.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // ANGLE (GL-on-Vulkan) Card
+        item {
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "ANGLE (OpenGL ES → Vulkan)",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    SettingSwitchRow(
+                        title = "Paksa ANGLE Global",
+                        subtitle = "Menerjemahkan semua aplikasi/game OpenGL ES ke Vulkan. Sebaiknya uji per-aplikasi terlebih dahulu.",
+                        checked = graphicsStatus.angleGlobalEnabled,
+                        onCheckedChange = { enabled -> viewModel.setGlobalAngle(enabled) }
+                    )
+                    val perAppCount = graphicsStatus.anglePackages.size
+                    Text(
+                        text = if (perAppCount == 0) {
+                            "Per-aplikasi: belum ada (atur dari tab Aplikasi → buka aplikasi → Paksa ANGLE)."
+                        } else {
+                            "Per-aplikasi aktif ($perAppCount): ${graphicsStatus.anglePackages.joinToString(", ")}"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = { viewModel.resetAllAngle() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Reset Semua ANGLE")
                     }
                 }
             }
@@ -368,6 +459,32 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showImportDialog = false }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+
+    pendingBackend?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingBackend = null },
+            title = { Text("Ganti Renderer ke ${target.label}?") },
+            text = {
+                Text(
+                    "Peringatan: Perubahan ini akan langsung melakukan soft reboot (me-restart SurfaceFlinger, SystemUI & Launcher) sekitar 10–15 detik agar ${target.label} benar-benar aktif.\n\n" +
+                        "Karena memakai properti runtime (debug.hwui.renderer & debug.renderengine.backend), pengaturan ini akan kembali ke default ROM jika HP di-reboot penuh (aman jika terjadi glitch)."
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    pendingBackend = null
+                    viewModel.applyGraphicsBackend(target)
+                }) {
+                    Text("Terapkan & Soft Reboot")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingBackend = null }) {
                     Text("Batal")
                 }
             }
