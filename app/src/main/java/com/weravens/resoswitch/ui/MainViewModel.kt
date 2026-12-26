@@ -87,6 +87,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _displayInfo.value = info
                 RuntimeStateHolder.update { it.copy(lastDisplayInfo = info) }
             }
+            syncWatcherServiceInternal(root.isGranted)
+        }
+    }
+
+    fun syncWatcherService() {
+        viewModelScope.launch {
+            syncWatcherServiceInternal(_rootStatus.value.isGranted)
+        }
+    }
+
+    private suspend fun syncWatcherServiceInternal(isRootGranted: Boolean) {
+        container.settingsRepository.awaitInitialLoad()
+        container.profileRepository.awaitInitialLoad()
+        if (settings.value.watcherEnabled && isRootGranted && !RuntimeStateHolder.state.value.watcherRunning) {
+            val started = runCatching {
+                DynamicResolutionService.start(getApplication())
+            }
+            started.onFailure { err ->
+                _snackbarMessage.tryEmit(
+                    "Gagal memulai Dynamic Watcher otomatis: ${err.message ?: err::class.java.simpleName}"
+                )
+            }
         }
     }
 
@@ -110,12 +132,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleWatcher(enabled: Boolean) {
         viewModelScope.launch {
-            container.settingsRepository.update { it.copy(watcherEnabled = enabled) }
             val context = getApplication<Application>()
             if (enabled) {
-                DynamicResolutionService.start(context)
-                _snackbarMessage.tryEmit("Dynamic Watcher diaktifkan")
+                val rootGranted = if (_rootStatus.value.isGranted) {
+                    true
+                } else {
+                    val refreshed = container.rootShell.checkRootStatus(forceRefresh = true)
+                    _rootStatus.value = refreshed
+                    refreshed.isGranted
+                }
+                if (!rootGranted) {
+                    _snackbarMessage.tryEmit("Izinkan akses root terlebih dahulu")
+                    return@launch
+                }
+                container.settingsRepository.update { it.copy(watcherEnabled = true) }
+                val started = runCatching {
+                    DynamicResolutionService.start(context)
+                }
+                started.onSuccess {
+                    _snackbarMessage.tryEmit("Dynamic Watcher diaktifkan")
+                }.onFailure { err ->
+                    container.settingsRepository.update { it.copy(watcherEnabled = false) }
+                    _snackbarMessage.tryEmit(
+                        "Gagal memulai Dynamic Watcher: ${err.message ?: err::class.java.simpleName}"
+                    )
+                }
             } else {
+                container.settingsRepository.update { it.copy(watcherEnabled = false) }
                 DynamicResolutionService.stop(context)
                 container.switcherCoordinator.forceResetNow()
                 _displayInfo.value = container.displayController.getDisplayInfo()
@@ -195,6 +238,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         container.nativeDownscaleEngine.resetNativeDownscale(profile.packageName, false)
                     }
                     container.profileRepository.saveProfile(profile)
+                    container.switcherCoordinator.invalidateCache()
+                    if (settings.value.watcherEnabled &&
+                        _rootStatus.value.isGranted &&
+                        !RuntimeStateHolder.state.value.watcherRunning
+                    ) {
+                        runCatching { DynamicResolutionService.start(getApplication()) }
+                    }
                     val tip = if (settings.value.watcherEnabled) {
                         "Profil Dynamic disimpan (${profile.customWidth}×${profile.customHeight})"
                     } else {

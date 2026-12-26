@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.weravens.resoswitch.MainActivity
 import com.weravens.resoswitch.R
 import com.weravens.resoswitch.ResoSwitchApp
@@ -48,6 +49,7 @@ class DynamicResolutionService : Service() {
                 Intent.ACTION_SCREEN_ON,
                 Intent.ACTION_USER_PRESENT -> {
                     isScreenInteractive = true
+                    container.switcherCoordinator.invalidateCache()
                 }
             }
         }
@@ -67,7 +69,12 @@ class DynamicResolutionService : Service() {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
         }
-        registerReceiver(screenReceiver, filter)
+        ContextCompat.registerReceiver(
+            this,
+            screenReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
 
         val container = (application as ResoSwitchApp).container
         container.switcherCoordinator.setStateChangedListener {
@@ -80,6 +87,10 @@ class DynamicResolutionService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        RuntimeStateHolder.update { it.copy(watcherRunning = true) }
+        if (pollingJob?.isActive != true) {
+            startPollingLoop()
+        }
         refreshNotification()
         return START_STICKY
     }

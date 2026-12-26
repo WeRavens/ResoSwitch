@@ -36,8 +36,25 @@ class DisplaySwitcherCoordinator(
         "com.google.android.permissioncontroller"
     )
 
+    private data class AppliedOverride(
+        val packageName: String,
+        val width: Int,
+        val height: Int,
+        val density: Int?
+    )
+
+    @Volatile
+    private var lastObservedPackage: String? = null
+
+    @Volatile
+    private var appliedOverride: AppliedOverride? = null
+
     fun setStateChangedListener(listener: (() -> Unit)?) {
         onStateChangedCallback = listener
+    }
+
+    fun invalidateCache() {
+        lastObservedPackage = null
     }
 
     fun onForegroundPackageChanged(rawPackage: String) {
@@ -50,6 +67,20 @@ class DisplaySwitcherCoordinator(
         val activeDynamic = RuntimeStateHolder.state.value.activeDynamicProfile
         if (activeDynamic != null && isTransientOverlayPackage(pkg)) {
             return
+        }
+
+        val sameAsLast = pkg == lastObservedPackage
+        lastObservedPackage = pkg
+
+        if (sameAsLast) {
+            val pending = debounceJob?.isActive == true
+            val alreadyApplied = appliedOverride?.packageName == pkg
+            val profile = profileRepository.profiles.value[pkg]
+            val noOverrideNeeded = (profile == null || profile.mode != ResolutionMode.DYNAMIC_DISPLAY) &&
+                activeDynamic == null
+            if (pending || alreadyApplied || noOverrideNeeded) {
+                return
+            }
         }
 
         RuntimeStateHolder.update { it.copy(currentForegroundPackage = pkg) }
@@ -71,15 +102,6 @@ class DisplaySwitcherCoordinator(
             val currentActive = RuntimeStateHolder.state.value.activeDynamicProfile
 
             if (profile != null && profile.mode == ResolutionMode.DYNAMIC_DISPLAY) {
-                if (currentActive?.packageName == pkg &&
-                    currentActive.customWidth == profile.customWidth &&
-                    currentActive.customHeight == profile.customHeight &&
-                    currentActive.autoDpi == profile.autoDpi &&
-                    currentActive.customDpi == profile.customDpi
-                ) {
-                    return
-                }
-
                 val displayInfo = RuntimeStateHolder.state.value.lastDisplayInfo
                     ?: displayController.getDisplayInfo()
 
@@ -109,8 +131,19 @@ class DisplaySwitcherCoordinator(
                     ValidationAndMath.clampDpi(profile.customDpi)
                 }
 
+                val desired = AppliedOverride(
+                    packageName = pkg,
+                    width = targetW,
+                    height = targetH,
+                    density = targetDpi
+                )
+                if (appliedOverride == desired) {
+                    return
+                }
+
                 val res = displayController.applyDisplayOverride(targetW, targetH, targetDpi)
                 if (res.isSuccess) {
+                    appliedOverride = desired
                     val refreshed = displayController.getDisplayInfo()
                     RuntimeStateHolder.update {
                         it.copy(
@@ -123,8 +156,9 @@ class DisplaySwitcherCoordinator(
                     }
                     onStateChangedCallback?.invoke()
                 }
-            } else if (currentActive != null) {
+            } else if (currentActive != null || appliedOverride != null) {
                 displayController.resetDisplay()
+                appliedOverride = null
                 val refreshed = displayController.getDisplayInfo()
                 RuntimeStateHolder.update {
                     it.copy(
@@ -141,12 +175,14 @@ class DisplaySwitcherCoordinator(
         debounceJob?.cancel()
         val settings = settingsRepository.settings.value
         if (!settings.resetOnScreenOff) return
-        if (RuntimeStateHolder.state.value.activeDynamicProfile == null) return
+        if (RuntimeStateHolder.state.value.activeDynamicProfile == null && appliedOverride == null) return
         forceResetNow()
     }
 
     suspend fun forceResetNow() {
         debounceJob?.cancel()
+        lastObservedPackage = null
+        appliedOverride = null
         mutex.withLock {
             displayController.resetDisplay()
             val refreshed = displayController.getDisplayInfo()

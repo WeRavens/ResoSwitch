@@ -76,14 +76,14 @@ jobs:
           Rilis **ResoSwitch ${TAG}** — Hybrid Per-App Resolution Manager (Native Downscale & Upscale + Dynamic Display) untuk Android 12–17 & KernelSU / Magisk / APatch.
 
           ### Yang Baru di ${TAG}
-          - **Native Per-App Upscale (\`DOWNSCALED_INVERSE\`)** untuk Android 14–17: skala supersampling murni per-aplikasi dari **111% hingga 333%** (preset cepat 111%–200% + peringatan beban GPU untuk ≥ 167%).
-          - **APK Release bertanda tangan & siap instal** (\`ResoSwitch-${TAG}-release.apk\`, ~2,7 MB, R8 minified) dengan keystore rilis tetap di GitHub Actions.
-          - Perbaikan 5 numeric fallback change ID \`am compat\` agar cocok 100% dengan AOSP \`CompatModePackages.java\`.
+          - **Perbaikan Dynamic Display Watcher:** Otomatis menyalakan/menyinkronkan \`DynamicResolutionService\` saat \`watcherEnabled = true\` ketika aplikasi dibuka, kembali dari background (\`ON_RESUME\`), atau saat menyimpan profil Dynamic.
+          - **Perbaikan Polling & Orientation Loop:** Mencegah polling terus membatalkan debounce pada paket foreground yang sama dan memperbaiki perbandingan target orientasi (\`AppliedOverride\`) agar tidak terjadi loop re-apply pada mode landscape.
+          - **Kompatibilitas Android 14–17 & Status Lebih Jelas:** Mendaftarkan receiver layar dengan \`ContextCompat.RECEIVER_NOT_EXPORTED\`, memastikan polling loop aktif di \`onStartCommand\`, invalidasi cache saat layar menyala, serta indikator status & pesan error yang jelas pada Dashboard dan Quick Settings Tile.
 
           ### Cara Pasang
           1. Unduh & instal **\`ResoSwitch-${TAG}-release.apk\`** *(direkomendasikan, ukuran kecil & sudah bertanda tangan)*.
-          2. *Jika sebelumnya memasang \`v1.0.0-debug.apk\`:* ekspor profil JSON terlebih dahulu (opsional) → uninstall versi debug → instal \`${TAG}-release.apk\`. Mulai \`${TAG}\` ke atas, pembaruan bisa langsung ditimpa tanpa uninstall.
-          3. Izinkan Superuser untuk **ResoSwitch** di **KernelSU Manager**, lalu buka **ResoSwitch** → **Cek Ulang Root**.
+          2. Pengguna **\`v1.1.0\`** dapat langsung menimpa (update in-place) tanpa uninstall sehingga profil dan izin root KernelSU tetap tersimpan.
+          3. *Jika sebelumnya memasang \`v1.0.0-debug.apk\`:* ekspor profil JSON terlebih dahulu (opsional) → uninstall versi debug → instal \`${TAG}-release.apk\`, lalu izinkan ulang Superuser di **KernelSU Manager**.
           EOF
           )"
           gh release create "${TAG}" \

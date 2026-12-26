@@ -61,6 +61,7 @@ fun ResoSwitchRoot(viewModel: MainViewModel) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshAccessibilityState()
+                viewModel.syncWatcherService()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

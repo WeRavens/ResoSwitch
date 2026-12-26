@@ -29,25 +29,28 @@ class ResoSwitchTileService : TileService() {
         scope.launch {
             app.container.settingsRepository.update { it.copy(watcherEnabled = nextEnabled) }
             if (nextEnabled) {
-                DynamicResolutionService.start(applicationContext)
+                runCatching { DynamicResolutionService.start(applicationContext) }
             } else {
                 DynamicResolutionService.stop(applicationContext)
                 app.container.switcherCoordinator.forceResetNow()
             }
-            syncTile(nextEnabled)
+            syncTile(RuntimeStateHolder.state.value.watcherRunning)
         }
     }
 
     private fun syncTile(forcedEnabled: Boolean? = null) {
         val tile = qsTile ?: return
         val app = application as ResoSwitchApp
-        val enabled = forcedEnabled ?: (
-            app.container.settingsRepository.settings.value.watcherEnabled ||
-                RuntimeStateHolder.state.value.watcherRunning
-            )
+        val watcherEnabled = app.container.settingsRepository.settings.value.watcherEnabled
+        val watcherRunning = RuntimeStateHolder.state.value.watcherRunning
+        val enabled = forcedEnabled ?: watcherRunning
         tile.state = if (enabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = if (enabled) "Aktif" else "Nonaktif"
+            tile.subtitle = when {
+                enabled -> "Aktif"
+                watcherEnabled && !watcherRunning -> "Perlu aktifkan"
+                else -> "Nonaktif"
+            }
         }
         tile.updateTile()
     }

@@ -326,14 +326,27 @@ fun DashboardScreen(
                     }
 
                     val fgText = runtime.currentForegroundPackage ?: "Belum ada deteksi"
-                    Text(
-                        text = if (runtime.watcherRunning) {
+                    val activeOverride = runtime.activeDynamicProfile
+                    val watcherStatusText = when {
+                        runtime.watcherRunning && activeOverride != null -> {
+                            val dpiLabel = if (activeOverride.autoDpi) "DPI otomatis" else "${activeOverride.customDpi} DPI"
+                            "Service aktif • Override aktif: ${activeOverride.customWidth}×${activeOverride.customHeight} ($dpiLabel) • Foreground: $fgText"
+                        }
+                        runtime.watcherRunning ->
                             "Service aktif • Foreground: $fgText"
-                        } else {
+                        settings.watcherEnabled ->
+                            "Watcher diaktifkan, tetapi service belum berjalan. Ketuk toggle untuk memulai ulang."
+                        else ->
                             "Watcher nonaktif • Profil Native (Downscale/Upscale) tetap bekerja otomatis tanpa service."
-                        },
+                    }
+                    Text(
+                        text = watcherStatusText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (settings.watcherEnabled && !runtime.watcherRunning) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission.value) {
