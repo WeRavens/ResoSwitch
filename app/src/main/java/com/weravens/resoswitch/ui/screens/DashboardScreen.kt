@@ -65,11 +65,13 @@ fun DashboardScreen(
     viewModel: MainViewModel,
     contentPadding: PaddingValues,
     onNavigateToApps: () -> Unit,
+    onNavigateToSettings: () -> Unit,
     onNavigateToLogs: () -> Unit
 ) {
     val context = LocalContext.current
     val rootStatus by viewModel.rootStatus.collectAsStateWithLifecycle()
     val displayInfo by viewModel.displayInfo.collectAsStateWithLifecycle()
+    val graphicsStatus by viewModel.graphicsStatus.collectAsStateWithLifecycle()
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val runtime by viewModel.runtimeState.collectAsStateWithLifecycle()
@@ -287,6 +289,70 @@ fun DashboardScreen(
                         Spacer(Modifier.width(6.dp))
                         Text("Reset Layar ke Asli")
                     }
+                }
+            }
+        }
+
+        // Renderer & ANGLE Status Card
+        item {
+            ElevatedCard(
+                onClick = onNavigateToSettings,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Renderer & ANGLE",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = graphicsStatus.activeBackend.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    val hwuiLabel = graphicsStatus.hwuiRenderer.ifBlank { "default ROM" }
+                    val reLabel = graphicsStatus.renderEngineBackend.ifBlank { "default ROM" }
+                    Text(
+                        text = "HWUI: $hwuiLabel • RenderEngine: $reLabel",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (graphicsStatus.surfaceFlingerBackend.isNotBlank()) {
+                        Text(
+                            text = "SurfaceFlinger: ${graphicsStatus.surfaceFlingerBackend}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    val angleMode = when {
+                        graphicsStatus.angleGlobalEnabled -> "Global Aktif"
+                        graphicsStatus.anglePackages.isNotEmpty() -> "Per-App (${graphicsStatus.anglePackages.size} aplikasi)"
+                        else -> "Nonaktif"
+                    }
+                    val angleRuntime = if (graphicsStatus.angleLoadingCount > 0 || graphicsStatus.angleInUseCount > 0) {
+                        " • Loaded: ${graphicsStatus.angleLoadingCount} • In-use: ${graphicsStatus.angleInUseCount}"
+                    } else {
+                        ""
+                    }
+                    Text(
+                        text = "ANGLE: $angleMode$angleRuntime",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (graphicsStatus.angleGlobalEnabled || graphicsStatus.angleInUseCount > 0) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
                 }
             }
         }

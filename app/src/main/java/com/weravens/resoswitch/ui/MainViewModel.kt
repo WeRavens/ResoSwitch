@@ -122,6 +122,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _accessibilityEnabled.value = AppMonitorAccessibilityService.isEnabled(getApplication())
     }
 
+    fun refreshGraphicsStatus() {
+        if (!_rootStatus.value.isGranted) return
+        viewModelScope.launch {
+            _graphicsStatus.value = container.displayController.getGraphicsStatus()
+        }
+    }
+
     fun loadApps() {
         viewModelScope.launch {
             _isLoadingApps.value = true

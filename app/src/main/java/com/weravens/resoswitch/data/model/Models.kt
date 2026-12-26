@@ -24,8 +24,11 @@ enum class GraphicsBackend(val label: String) {
 data class GraphicsStatus(
     val hwuiRenderer: String = "",
     val renderEngineBackend: String = "",
+    val surfaceFlingerBackend: String = "",
     val angleGlobalEnabled: Boolean = false,
-    val anglePackages: List<String> = emptyList()
+    val anglePackages: List<String> = emptyList(),
+    val angleLoadingCount: Int = 0,
+    val angleInUseCount: Int = 0
 ) {
     val activeBackend: GraphicsBackend
         get() = when {

@@ -101,4 +101,20 @@ class DisplayOutputParserTest {
         assertEquals("", pkgs4)
         assertEquals("", vals4)
     }
+
+    @Test
+    fun parsesSurfaceFlingerBackendAndGpuCounters() {
+        assertEquals(
+            "RE Vulkan (Ganesh)",
+            DisplayOutputParser.parseSurfaceFlingerBackend(" ------------RE Vulkan (Ganesh)----------")
+        )
+        assertEquals(
+            "RE GLES (Ganesh)",
+            DisplayOutputParser.parseSurfaceFlingerBackend(" ------------RE GLES (Ganesh)------------")
+        )
+        assertEquals("", DisplayOutputParser.parseSurfaceFlingerBackend(""))
+        assertEquals(2, DisplayOutputParser.parseIntAfterEquals("angleLoadingCount = 2"))
+        assertEquals(0, DisplayOutputParser.parseIntAfterEquals("angleLoadingCount = 0"))
+        assertEquals(0, DisplayOutputParser.parseIntAfterEquals("no equals here"))
+    }
 }

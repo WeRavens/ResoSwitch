@@ -114,4 +114,14 @@ object DisplayOutputParser {
         if (trimmed.isEmpty() || trimmed.equals("null", ignoreCase = true)) return emptyList()
         return trimmed.split(",").map { it.trim() }.filter { it.isNotEmpty() }
     }
+
+    fun parseSurfaceFlingerBackend(rawLine: String): String {
+        return rawLine.trim().trim('-').trim()
+    }
+
+    fun parseIntAfterEquals(rawLine: String): Int {
+        val idx = rawLine.indexOf('=')
+        if (idx < 0) return 0
+        return rawLine.substring(idx + 1).trim().toIntOrNull() ?: 0
+    }
 }

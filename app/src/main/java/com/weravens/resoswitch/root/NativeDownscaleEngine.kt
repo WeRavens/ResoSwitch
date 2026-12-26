@@ -216,6 +216,21 @@ class NativeDownscaleEngine(
             )
         }
 
+        val gfx = displayController.getGraphicsStatus()
+        val hwuiText = gfx.hwuiRenderer.ifBlank { "default ROM" }
+        val reText = gfx.renderEngineBackend.ifBlank { "default ROM" }
+        val sfText = gfx.surfaceFlingerBackend.ifBlank { "-" }
+        val angleText = when {
+            gfx.angleGlobalEnabled -> "Global Aktif"
+            gfx.anglePackages.isNotEmpty() -> "Per-App (${gfx.anglePackages.size})"
+            else -> "Nonaktif"
+        }
+        items += DiagnosticItem(
+            title = "Renderer Sistem & ANGLE",
+            detail = "${gfx.activeBackend.label} | HWUI: $hwuiText | RE: $reText | SF: $sfText | ANGLE: $angleText (loaded=${gfx.angleLoadingCount}, inUse=${gfx.angleInUseCount})",
+            level = DiagnosticLevel.PASS
+        )
+
         return items
     }
 }

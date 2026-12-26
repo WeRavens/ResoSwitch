@@ -89,7 +89,10 @@ class DisplayController(private val rootShell: RootShell) {
                 "echo \"RE=$(getprop debug.renderengine.backend)\"; " +
                 "echo \"ANGLE_ALL=$(settings get global angle_gl_driver_all_angle)\"; " +
                 "echo \"ANGLE_PKGS=$(settings get global angle_gl_driver_selection_pkgs)\"; " +
-                "echo \"ANGLE_VALS=$(settings get global angle_gl_driver_selection_values)\"",
+                "echo \"ANGLE_VALS=$(settings get global angle_gl_driver_selection_values)\"; " +
+                "echo \"SF_RE=$(dumpsys SurfaceFlinger 2>/dev/null | grep -m1 -E 'RE Vulkan|RE GLES')\"; " +
+                "echo \"ANGLE_LOAD=$(dumpsys gpu 2>/dev/null | grep -m1 'angleLoadingCount')\"; " +
+                "echo \"ANGLE_INUSE=$(dumpsys gpu 2>/dev/null | grep -c 'angleInUse = 1' || true)\"",
             silent = true
         )
         val map = mutableMapOf<String, String>()
@@ -104,11 +107,17 @@ class DisplayController(private val rootShell: RootShell) {
             map["ANGLE_PKGS"].orEmpty(),
             map["ANGLE_VALS"].orEmpty()
         )
+        val sfBackend = DisplayOutputParser.parseSurfaceFlingerBackend(map["SF_RE"].orEmpty())
+        val angleLoadCount = DisplayOutputParser.parseIntAfterEquals(map["ANGLE_LOAD"].orEmpty())
+        val angleInUseCount = map["ANGLE_INUSE"]?.toIntOrNull() ?: 0
         return GraphicsStatus(
             hwuiRenderer = map["HWUI"].orEmpty(),
             renderEngineBackend = map["RE"].orEmpty(),
+            surfaceFlingerBackend = sfBackend,
             angleGlobalEnabled = angleAll,
-            anglePackages = anglePkgs
+            anglePackages = anglePkgs,
+            angleLoadingCount = angleLoadCount,
+            angleInUseCount = angleInUseCount
         )
     }
 

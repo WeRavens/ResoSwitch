@@ -62,6 +62,7 @@ fun ResoSwitchRoot(viewModel: MainViewModel) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshAccessibilityState()
                 viewModel.syncWatcherService()
+                viewModel.refreshGraphicsStatus()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -95,6 +96,7 @@ fun ResoSwitchRoot(viewModel: MainViewModel) {
                 viewModel = viewModel,
                 contentPadding = innerPadding,
                 onNavigateToApps = { selectedTab = NavTab.APPS },
+                onNavigateToSettings = { selectedTab = NavTab.SETTINGS },
                 onNavigateToLogs = { selectedTab = NavTab.LOGS }
             )
             NavTab.APPS -> AppsScreen(
