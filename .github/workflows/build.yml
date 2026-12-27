@@ -76,13 +76,11 @@ jobs:
           Rilis **ResoSwitch ${TAG}** — Hybrid Per-App Resolution Manager (Native Downscale & Upscale + Dynamic Display) untuk Android 12–17 & KernelSU / Magisk / APatch.
 
           ### Yang Baru di ${TAG}
-          - **Ringkasan Status Renderer & ANGLE di Beranda:** Menampilkan status aktif \`HWUI\` (\`skiagl\` / \`skiavk\` / \`default ROM\`), \`RenderEngine\`, \`SurfaceFlinger\`, serta mode & counter runtime **ANGLE** (\`Loaded\` / \`In-use\` dari \`dumpsys gpu\`). Ketuk kartu untuk langsung membuka tab **Pengaturan**.
-          - **Auto-Refresh saat Kembali ke Aplikasi:** Memperbarui status Renderer & ANGLE otomatis pada \`ON_RESUME\` agar perubahan setelah reboot langsung terlihat akurat.
-          - **Diagnostik Sistem Lebih Lengkap:** Menambahkan pemeriksaan **Renderer Sistem & ANGLE** (termasuk \`angleLoadingCount\` dan \`angleInUse\`) pada tab **Log → Diagnostik**.
+          - **Perbaikan Bug Soft Reboot Stuck:** Menjalankan \`stop; sleep 2; start\` dalam sesi terpisah (\`setsid\` / \`nohup\` detached dari \`libsu\`) sehingga perintah \`start\` tetap berjalan walaupun proses ResoSwitch dihentikan oleh \`stop\`.
 
           ### Cara Pasang
           1. Unduh & instal **\`ResoSwitch-${TAG}-release.apk\`** *(direkomendasikan, ukuran kecil & sudah bertanda tangan)*.
-          2. Pengguna **\`v1.1.0\`–\`v1.2.0\`** dapat langsung menimpa (update in-place) tanpa uninstall sehingga profil dan izin root KernelSU tetap tersimpan.
+          2. Pengguna **\`v1.1.0\`–\`v1.2.1\`** dapat langsung menimpa (update in-place) tanpa uninstall sehingga profil dan izin root KernelSU tetap tersimpan.
           3. *Jika sebelumnya memasang \`v1.0.0-debug.apk\`:* ekspor profil JSON terlebih dahulu (opsional) → uninstall versi debug → instal \`${TAG}-release.apk\`, lalu izinkan ulang Superuser di **KernelSU Manager**.
           EOF
           )"

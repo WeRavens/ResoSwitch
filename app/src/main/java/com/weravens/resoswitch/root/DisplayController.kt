@@ -127,12 +127,19 @@ class DisplayController(private val rootShell: RootShell) {
             GraphicsBackend.OPENGL -> "skiagl" to "skiaglthreaded"
             GraphicsBackend.VULKAN -> "skiavk" to "skiavkthreaded"
         }
-        return rootShell.execBatch(
+        val propRes = rootShell.execBatch(
             listOf(
                 "setprop debug.hwui.renderer \"$hwui\"",
-                "setprop debug.renderengine.backend \"$re\"",
-                "stop; sleep 2; start"
+                "setprop debug.renderengine.backend \"$re\""
             )
+        )
+        if (!propRes.isSuccess) return propRes
+
+        // Detach from ResoSwitch/libsu session so `stop` killing Zygote does not abort `start`.
+        return rootShell.exec(
+            "if command -v setsid >/dev/null 2>&1; then " +
+                "setsid sh -c 'sleep 1; stop; sleep 2; start' </dev/null >/dev/null 2>&1 & " +
+                "else nohup sh -c 'sleep 1; stop; sleep 2; start' </dev/null >/dev/null 2>&1 & fi"
         )
     }
 
